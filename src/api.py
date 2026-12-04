@@ -4,6 +4,7 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 from time import perf_counter
 from urllib.parse import urlsplit
+from src.compare import OsrmError, osrm_available, osrm_trip
 from src.distance_matrix import build_matrices
 from src.optimizer import optimize
 
@@ -28,7 +29,12 @@ def calculate(graph, request):
     response = optimize(dict(request, stops=data['stops']), data['distance_matrix'],
                         data['duration_matrix'], data['paths'], None,
                         nodes_explored=data['nodes_explored'], started_at=started)
-    response['comparison_status'] = 'OSRM not connected. Showing our calculated route only.'
+    # Ask OSRM AFTER our timing is finished, so our runtime_ms never includes
+    # the time spent waiting for OSRM. OSRM gets the same snapped stops we used.
+    response['results']['osrm'] = osrm_trip(response['stops'], request['round_trip'])
+    if request['metric'] == 'distance':
+        response['comparison_status'] = ('OSRM minimizes travel time, so it is only a '
+                                         'fair reference for the duration metric.')
     return response
 
 
@@ -63,10 +69,10 @@ def make_handler(graph, frontend=None, benchmark_file=None):
         def do_GET(self):
             path = urlsplit(self.path).path
             if path == '/api/health':
-                return self.reply(200, {'status': 'ok', 'osrm_connected': False})
+                return self.reply(200, {'status': 'ok', 'osrm_connected': osrm_available()})
             if path == '/api/benchmarks':
                 if not benchmark_file.exists():
-                    return self.reply(404, {'error': 'No real benchmarks yet. OSRM comparison is not connected.'})
+                    return self.reply(404, {'error': 'No real benchmarks yet. Start OSRM, then run: python -m src.run_benchmarks'})
                 try:
                     body = json.loads(benchmark_file.read_text(encoding='utf-8'))
                     if not isinstance(body, dict) or not isinstance(body.get('rows'), list):
@@ -89,6 +95,8 @@ def make_handler(graph, frontend=None, benchmark_file=None):
                 return self.reply(200, calculate(graph, request))
             except (ValueError, TypeError, KeyError, UnicodeDecodeError) as exc:
                 return self.reply(400, {'error': str(exc)})
+            except OsrmError as exc:
+                return self.reply(502, {'error': str(exc)})
             except Exception:
                 import traceback
                 traceback.print_exc()
@@ -118,7 +126,10 @@ def main():
     with create_server(graph) as server:
         print('Open http://localhost:8000 — press Ctrl+C to stop.', flush=True)
         print('Health check: http://localhost:8000/api/health', flush=True)
-        print('OSRM is not connected. The original frontend still requires an OSRM result.', flush=True)
+        if osrm_available():
+            print('OSRM: connected (localhost:5000).', flush=True)
+        else:
+            print('OSRM: NOT running on localhost:5000. Route requests will fail until you start it.', flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:
