@@ -1,6 +1,6 @@
 """Local-development HTTP API and static frontend. Run python -m src.api."""
 import json
-from http.server import HTTPServer, SimpleHTTPRequestHandler
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 from time import perf_counter
 from urllib.parse import urlsplit
@@ -36,6 +36,9 @@ def make_handler(graph, frontend=None, benchmark_file=None):
     frontend = Path(frontend or ROOT / 'frontend')
     benchmark_file = Path(benchmark_file or ROOT / 'data' / 'benchmarks.json')
     class Handler(SimpleHTTPRequestHandler):
+        # Release idle browser connections instead of keeping a worker forever.
+        timeout = 15
+
         def __init__(self, *args, **kwargs):
             super().__init__(*args, directory=str(frontend), **kwargs)
 
@@ -93,6 +96,18 @@ def make_handler(graph, frontend=None, benchmark_file=None):
     return Handler
 
 
+def create_server(graph, *, port=8000, frontend=None, benchmark_file=None):
+    """Share the real server configuration between startup and HTTP tests.
+
+    Browsers can open idle connections ahead of a request. A separate worker
+    per connection keeps those sockets and route calculations from blocking
+    health checks or static files. The loaded graph is read-only in requests.
+    """
+    return ThreadingHTTPServer(
+        ('127.0.0.1', port), make_handler(graph, frontend, benchmark_file)
+    )
+
+
 def main():
     from src.get_map import load_graph
     graph_path = ROOT / 'data' / 'graph.graphml'
@@ -100,8 +115,10 @@ def main():
         raise SystemExit('Missing data/graph.graphml. Run python src/get_map.py first.')
     print('Loading Toledo road graph ...', flush=True)
     graph = load_graph(str(graph_path))
-    with HTTPServer(('127.0.0.1', 8000), make_handler(graph)) as server:
+    with create_server(graph) as server:
         print('Open http://localhost:8000 — press Ctrl+C to stop.', flush=True)
+        print('Health check: http://localhost:8000/api/health', flush=True)
+        print('OSRM is not connected. The original frontend still requires an OSRM result.', flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:
