@@ -1,13 +1,14 @@
 import json
+import socket
 import tempfile
 import threading
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from http.server import HTTPServer
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 from unittest.mock import patch
-from src.api import make_handler
+from src.api import create_server
 from src.distance_matrix import build_matrices as real_matrices
 from test_backend import fixture, stops
 
@@ -17,7 +18,7 @@ class APITests(unittest.TestCase):
         graph = fixture()
         with tempfile.TemporaryDirectory() as tmp:
             Path(tmp, 'index.html').write_text('frontend test')
-            server = HTTPServer(('127.0.0.1', 0), make_handler(graph, tmp, Path(tmp)/'missing.json'))
+            server = create_server(graph, port=0, frontend=tmp, benchmark_file=Path(tmp)/'missing.json')
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
             base = f'http://127.0.0.1:{server.server_port}'
@@ -49,3 +50,73 @@ class APITests(unittest.TestCase):
                 server.shutdown()
                 server.server_close()
                 thread.join()
+
+    def test_idle_connection_does_not_block_health(self):
+        """Reproduce a browser pre-connecting without sending its request yet."""
+        server = create_server(None, port=0)
+        entered = threading.Event()
+        handler = server.RequestHandlerClass
+        original_setup = handler.setup
+
+        def observed_setup(self):
+            original_setup(self)
+            entered.set()
+
+        handler.setup = observed_setup
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        idle = None
+        try:
+            idle = socket.create_connection(server.server_address, timeout=3)
+            self.assertTrue(entered.wait(3), 'Server did not accept the idle connection')
+            # This must finish while the first socket remains open and idle.
+            with urlopen(f'http://127.0.0.1:{server.server_port}/api/health', timeout=3) as response:
+                self.assertEqual(response.status, 200)
+                self.assertEqual(json.load(response)['status'], 'ok')
+        finally:
+            if idle is not None:
+                idle.close()
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=3)
+
+    def test_route_calculation_does_not_block_health(self):
+        """An in-progress route must not prevent a separate health request."""
+        graph = fixture()
+        server = create_server(graph, port=0)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        base = f'http://127.0.0.1:{server.server_port}'
+        entered, release = threading.Event(), threading.Event()
+        request = {'stops': stops(graph), 'algorithm': 'astar',
+                   'metric': 'duration', 'round_trip': False}
+
+        def paused_matrices(g, s, algorithm, metric):
+            entered.set()
+            if not release.wait(10):
+                raise RuntimeError('Test did not release the route calculation')
+            return real_matrices(g, s, algorithm, metric, node_ids=[0, 1, 2])
+
+        def post_route():
+            payload = json.dumps(request).encode()
+            with urlopen(Request(base+'/api/optimize', data=payload,
+                                 headers={'Content-Type': 'application/json'}), timeout=10) as response:
+                return json.load(response)
+
+        try:
+            with patch('src.api.build_matrices', side_effect=paused_matrices):
+                with ThreadPoolExecutor(max_workers=1) as pool:
+                    future = pool.submit(post_route)
+                    try:
+                        self.assertTrue(entered.wait(3), 'Route calculation never started')
+                        with urlopen(base+'/api/health', timeout=3) as response:
+                            self.assertEqual(response.status, 200)
+                    finally:
+                        release.set()
+                    result = future.result(timeout=3)
+                    self.assertEqual(result['results']['ours']['duration_s'], 10)
+        finally:
+            release.set()
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=3)
