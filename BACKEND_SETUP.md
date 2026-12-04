@@ -139,3 +139,27 @@ OSRM request latency must be measured separately from our own routing runtime.
 
 Python documents threaded HTTP handling specifically for browser pre-opened
 connections: https://docs.python.org/3.12/library/http.server.html
+
+## OSRM connection (added)
+
+`src/compare.py` is the OSRM client. For every `POST /api/optimize` the API asks
+OSRM's `/trip` service (fixed first stop) and returns the answer as
+`results.osrm`, with coordinates flipped to `[lat, lon]`. OSRM runs on each
+person's own computer, so everyone who runs the API needs their own copy:
+
+1. Prepare the Toledo data once with the `osrm-extract`, `osrm-partition` and
+   `osrm-customize` steps (car profile) on `toledo.osm.pbf`, which is clipped to
+   the same bounding box as the graph: -83.65, 41.60, -83.45, 41.72.
+2. Start it: `osrm-routed --algorithm mld toledo.osrm` (port 5000). Use the
+   `OSRM_URL` environment variable if it runs somewhere else.
+3. Start the API with `python -m src.api`. The startup text says whether OSRM
+   is connected, and `/api/health` reports `osrm_connected`.
+4. Open `http://localhost:8000/?mock=0` and pick stops inside Toledo.
+
+If OSRM is not running, `/api/optimize` answers HTTP 502 with a clear message.
+
+Real benchmark data: with OSRM running, `python -m src.run_benchmarks` (options:
+`--sizes 5 10 15 --seeds 5`) writes `data/benchmarks.json`, which the API serves
+at `/api/benchmarks`. Open `http://localhost:8000/benchmarks.html?mock=0` to see
+the charts. OSRM's trip service minimizes travel time, so the benchmark uses the
+`duration` metric, one-way trips with a fixed start.
