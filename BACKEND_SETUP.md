@@ -1,5 +1,9 @@
 # Backend setup and API connection status
 
+> **Current status:** OSRM is now connected. For the full step-by-step setup
+> (Docker commands, graph, API, frontend) jump to the last section,
+> "OSRM connection". The sections above are the earlier API update notes.
+
 This update is based on main snapshot `e652d12e33916515fbfabff518ba3552ecfd16b6`.
 It changes only `src/api.py`, `tests/test_api.py`, and this document.
 No frontend, map-loading, or optimizer files are replaced.
@@ -145,16 +149,74 @@ connections: https://docs.python.org/3.12/library/http.server.html
 `src/compare.py` is the OSRM client. For every `POST /api/optimize` the API asks
 OSRM's `/trip` service (fixed first stop) and returns the answer as
 `results.osrm`, with coordinates flipped to `[lat, lon]`. OSRM runs on each
-person's own computer, so everyone who runs the API needs their own copy:
+person's own computer, so everyone who runs the API needs their own copy.
 
-1. Prepare the Toledo data once with the `osrm-extract`, `osrm-partition` and
-   `osrm-customize` steps (car profile) on `toledo.osm.pbf`, which is clipped to
-   the same bounding box as the graph: -83.65, 41.60, -83.45, 41.72.
-2. Start it: `osrm-routed --algorithm mld toledo.osrm` (port 5000). Use the
-   `OSRM_URL` environment variable if it runs somewhere else.
-3. Start the API with `python -m src.api`. The startup text says whether OSRM
-   is connected, and `/api/health` reports `osrm_connected`.
-4. Open `http://localhost:8000/?mock=0` and pick stops inside Toledo.
+### Full setup, in order (Windows)
+
+**A. One-time installs.** Install Docker Desktop. It needs WSL2: if Docker says
+WSL is not installed, open PowerShell as administrator, run `wsl --install`,
+and restart the computer. Open Docker Desktop and wait until it says it is
+running. Use Git Bash for the commands below.
+
+**B. Put the map file in a folder.** Get `toledo.osm.pbf` from Chandana (it is
+too big for git; it is the Toledo area clipped to -83.65, 41.60, -83.45, 41.72,
+the same box as our graph). Save it in `~/osrm-data/`:
+
+```bash
+mkdir -p ~/osrm-data
+# copy toledo.osm.pbf into that folder, then:
+cd ~/osrm-data
+ls            # you should see toledo.osm.pbf
+```
+
+**C. Prepare the map for OSRM (one time only).** Run these three commands from
+inside `~/osrm-data`, in this order. `MSYS_NO_PATHCONV=1` stops Git Bash from
+mangling the paths, and `$(pwd -W)` gives Docker the Windows path of the folder.
+The first run downloads the OSRM image, so it takes a few minutes.
+
+```bash
+MSYS_NO_PATHCONV=1 docker run -t -v "$(pwd -W):/data" ghcr.io/project-osrm/osrm-backend osrm-extract -p /opt/car.lua /data/toledo.osm.pbf
+MSYS_NO_PATHCONV=1 docker run -t -v "$(pwd -W):/data" ghcr.io/project-osrm/osrm-backend osrm-partition /data/toledo.osrm
+MSYS_NO_PATHCONV=1 docker run -t -v "$(pwd -W):/data" ghcr.io/project-osrm/osrm-backend osrm-customize /data/toledo.osrm
+```
+
+**D. Start the OSRM server** (every time; leave this window open):
+
+```bash
+cd ~/osrm-data
+MSYS_NO_PATHCONV=1 docker run -t -i -p 5000:5000 -v "$(pwd -W):/data" ghcr.io/project-osrm/osrm-backend osrm-routed --algorithm mld /data/toledo.osrm
+```
+
+Check it in a browser:
+`http://localhost:5000/route/v1/driving/-83.54,41.65;-83.50,41.68` should
+return JSON starting with `"code":"Ok"`. If Docker says port 5000 is already
+allocated, an OSRM container is already running; that is fine.
+
+**E. Build the road graph (one time),** from the repository root, in a new
+Git Bash window with the venv active:
+
+```bash
+python -m venv venv
+source venv/Scripts/activate
+pip install -r requirements.txt
+python src/get_map.py
+```
+
+**F. Start the API** (leave it open) and check it:
+
+```bash
+python -m src.api
+```
+
+The startup text should say `OSRM: connected`. Then open
+`http://localhost:8000/api/health`; it should show
+`{"status": "ok", "osrm_connected": true}`.
+
+**G. Open the live frontend:** `http://localhost:8000/?mock=0`, and pick stops
+inside Toledo. Benchmark charts: `http://localhost:8000/benchmarks.html?mock=0`.
+
+Use the `OSRM_URL` environment variable if OSRM runs somewhere other than
+`http://localhost:5000`.
 
 If OSRM is not running, `/api/optimize` answers HTTP 502 with a clear message.
 
