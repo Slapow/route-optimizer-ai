@@ -3,7 +3,6 @@
  * data table and the page controller.
  */
 import {
-  CONFIG,
   cssVar,
   fetchBenchmarks,
   formatCompact,
@@ -13,9 +12,11 @@ import {
   formatPercent,
   formatRuntime,
   formatSpeedRatio,
+  detectMode,
   isMockMode,
   onColorSchemeChange,
   percentGap,
+  showModeBadge,
 } from "./common.js";
 
 /**
@@ -112,7 +113,7 @@ function summarize(rows, algorithms) {
  */
 
 /** Categorical slots for our algorithms. Slot 2 is reserved for OSRM. */
-const OUR_SLOTS = [1, 3, 4, 5, 6, 7, 8];
+const OUR_SLOTS = [1, 3, 4, 5];
 
 let charts = [];
 
@@ -290,10 +291,10 @@ function renderCharts(model) {
 
   charts.push(
     create("chart-distance", "bar", labels, barDatasets(model.distanceGaps, model.palette),
-      baseOptions({ kind: "bar", yTitle: "% longer than OSRM", yTick: percentTick, valueFormat: (v) => formatPercent(v) })),
+      baseOptions({ kind: "bar", yTitle: "% vs OSRM's distance", yTick: percentTick, valueFormat: (v) => formatPercent(v) })),
 
     create("chart-duration", "bar", labels, barDatasets(model.durationGaps, model.palette),
-      baseOptions({ kind: "bar", yTitle: "% slower than OSRM", yTick: percentTick, valueFormat: (v) => formatPercent(v) })),
+      baseOptions({ kind: "bar", yTitle: "% vs OSRM's travel time", yTick: percentTick, valueFormat: (v) => formatPercent(v) })),
 
     create("chart-runtime", "line", labels, lineDatasets(model.runtime, model.palette),
       baseOptions({ kind: "line", yTitle: "Milliseconds (log scale)", yTick: logTick, valueFormat: formatRuntime, logY: true })),
@@ -393,6 +394,7 @@ const filter = document.getElementById("algorithm-filter");
 const content = document.getElementById("bench-content");
 const statusLine = document.getElementById("status");
 const modeBadge = document.getElementById("mode-badge");
+const sampleLink = document.getElementById("sample-link");
 
 let dataset = null; // { rows, allOurAlgorithms, osrmName, stopCounts }
 
@@ -401,12 +403,6 @@ function setStatus(message, tone = "info") {
   statusLine.dataset.tone = tone;
 }
 
-function showMode() {
-  const mock = isMockMode();
-  modeBadge.dataset.mode = mock ? "mock" : "live";
-  modeBadge.textContent = mock ? "Sample data" : "Live API";
-  modeBadge.title = mock ? "Using the JSON files in /mock. Set useMock: false in js/common.js to use real results." : `Using ${CONFIG.benchmarksFile ?? CONFIG.apiBaseUrl}`;
-}
 
 function fillFilter(algorithms) {
   for (const name of algorithms) {
@@ -438,8 +434,9 @@ function render() {
 }
 
 async function start() {
-  showMode();
   setStatus("Loading benchmark results…");
+  await detectMode();
+  showModeBadge(modeBadge);
 
   try {
     const file = await fetchBenchmarks();
@@ -463,6 +460,8 @@ async function start() {
     setStatus(skipped > 0 ? `${skipped} rows were skipped because their case has no OSRM row.` : "");
   } catch (error) {
     setStatus(error.message, "error");
+    // With no real results yet, offer the sample charts instead of a blank page.
+    sampleLink.hidden = isMockMode();
   }
 }
 

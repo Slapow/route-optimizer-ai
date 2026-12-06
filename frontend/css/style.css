@@ -1,40 +1,65 @@
 :root {
   color-scheme: light;
 
-  /* Surfaces & ink */
-  --page-bg: #f9f9f7;
-  --surface-1: #fcfcfb;
-  --surface-2: #f0efec;
-  --text-primary: #0b0b0b;
-  --text-secondary: #52514e;
-  --text-muted: #6f6d68;
-  --border: rgba(11, 11, 11, 0.12);
-  --gridline: #e1e0d9;
-  --baseline: #c3c2b7;
+  /* Brand colors (from the team's color scheme) */
+  --brand-blue: #003e7e;
+  --brand-blue-dark: #002a57;
+  --brand-magenta: #a2047d;
+  --brand-gold: #ffd200;
+  --brand-gold-strong: #f0c400;
 
-  /* Accent (buttons, focus) */
-  --accent: #2a78d6;
-  --accent-strong: #1c5cab;
-  --accent-ink: #ffffff;
+  /* Surfaces & ink */
+  --page-bg: #f2f5f9;
+  --surface-1: #ffffff;
+  --surface-2: #e8eef6;
+  --text-primary: #0d1b2e;
+  --text-secondary: #3b4a5e;
+  --text-muted: #5b6a7d;
+  --border: rgba(0, 62, 126, 0.16);
+  --gridline: #e2e8f0;
+  --baseline: #b6c2d1;
+
+  /* Header (brand blue bar with a gold stripe) */
+  --header-bg: var(--brand-blue);
+  --header-ink: #ffffff;
+  --header-ink-muted: rgba(255, 255, 255, 0.78);
+  --header-hover: rgba(255, 255, 255, 0.12);
+
+  /* Accent (links, focus, primary buttons) */
+  --accent: var(--brand-blue);
+  --accent-strong: var(--brand-blue-dark);
+  --focus: var(--brand-magenta);
+  --button-primary-bg: var(--brand-gold);
+  --button-primary-hover: var(--brand-gold-strong);
+  --button-primary-ink: var(--brand-blue);
 
   /* Status (always paired with text, never color alone) */
-  --status-info: #52514e;
-  --status-good: #006300;
-  --status-critical: #d03b3b;
+  --status-info: #3b4a5e;
+  --status-good: #0b7a3e;
+  --status-warning: #9a6400;
+  --status-critical: #c0262d;
+  --badge-good: #3ddc84;
+  --badge-warning: var(--brand-gold);
+  --badge-muted: rgba(255, 255, 255, 0.55);
 
-  /* Data series - fixed order, never cycled.
-     Slot 1 = our main algorithm, slot 2 = OSRM, the rest = other algorithms. */
-  --series-1: #2a78d6;
-  --series-2: #eb6834;
-  --series-3: #1baf7a;
-  --series-4: #eda100;
-  --series-5: #e87ba4;
-  --series-6: #008300;
-  --series-7: #6250d6;
-  --series-8: #e34948;
+  /* Chart series - fixed order, never cycled. Brand hues adjusted so every
+     pair stays distinguishable for color-blind readers (checked with a
+     palette validator). Slot 1 = our main algorithm, slot 2 = OSRM, the rest
+     = other algorithms of ours. */
+  --series-1: #1a56a0;
+  --series-2: #e05bb5;
+  --series-3: #c99a00;
+  --series-4: #2e9b5f;
+  --series-5: #8a63d2;
 
-  --route-ours: var(--series-1);
-  --route-osrm: var(--series-2);
+  /* Map: the exact brand colors. OSRM is also dashed, so the two routes
+     differ by more than color. */
+  --route-ours: var(--brand-blue);
+  --route-osrm: var(--brand-magenta);
+  --marker-bg: var(--brand-blue);
+  --marker-ink: #ffffff;
+  --marker-start-bg: var(--brand-gold);
+  --marker-start-ink: var(--brand-blue);
 
   /* Type & spacing */
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -47,40 +72,7 @@
   --space-4: 16px;
   --space-5: 24px;
   --space-6: 32px;
-  --header-height: 56px;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-
-    --page-bg: #0d0d0d;
-    --surface-1: #1a1a19;
-    --surface-2: #262624;
-    --text-primary: #f0efec;
-    --text-secondary: #c3c2b7;
-    --text-muted: #9a988f;
-    --border: rgba(255, 255, 255, 0.12);
-    --gridline: #2c2c2a;
-    --baseline: #383835;
-
-    --accent: #3987e5;
-    --accent-strong: #5598e7;
-    --accent-ink: #ffffff;
-
-    --status-info: #c3c2b7;
-    --status-good: #0ca30c;
-    --status-critical: #e66767;
-
-    --series-1: #3987e5;
-    --series-2: #d95926;
-    --series-3: #199e70;
-    --series-4: #c98500;
-    --series-5: #d55181;
-    --series-6: #0ca30c;
-    --series-7: #9085e9;
-    --series-8: #e66767;
-  }
+  --header-height: 60px;
 }
 
 /* ---------- Reset-ish ---------- */
@@ -117,7 +109,7 @@ a {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -145,13 +137,16 @@ a {
   gap: var(--space-5);
   height: var(--header-height);
   padding: 0 var(--space-5);
-  background: var(--surface-1);
-  border-bottom: 1px solid var(--border);
+  background: var(--header-bg);
+  border-bottom: 4px solid var(--brand-gold);
+  color: var(--header-ink);
 }
 
 .site-header__brand {
-  color: var(--text-primary);
-  font-weight: 650;
+  color: var(--header-ink);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
   text-decoration: none;
 }
 
@@ -163,19 +158,24 @@ a {
 .site-nav__link {
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-m);
-  color: var(--text-secondary);
+  color: var(--header-ink-muted);
   text-decoration: none;
 }
 
 .site-nav__link:hover {
-  background: var(--surface-2);
-  color: var(--text-primary);
+  background: var(--header-hover);
+  color: var(--header-ink);
 }
 
 .site-nav__link[aria-current="page"] {
-  background: var(--surface-2);
-  color: var(--text-primary);
+  background: var(--header-hover);
+  box-shadow: inset 0 -3px 0 var(--brand-gold);
+  color: var(--header-ink);
   font-weight: 600;
+}
+
+.site-header :focus-visible {
+  outline-color: var(--brand-gold);
 }
 
 @media (max-width: 600px) {
@@ -187,15 +187,22 @@ a {
   .site-nav__link {
     padding: var(--space-1) var(--space-2);
   }
+
+  .site-header__brand {
+    display: none;
+  }
 }
 
 .mode-badge {
+  min-width: 0;
   margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
   padding: 2px var(--space-3);
-  border: 1px solid var(--border);
+  border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: 999px;
-  color: var(--text-secondary);
+  color: var(--header-ink);
   font-size: 13px;
 }
 
@@ -206,12 +213,16 @@ a {
   height: 8px;
   margin-right: var(--space-2);
   border-radius: 50%;
-  background: var(--text-muted);
+  background: var(--badge-muted);
   vertical-align: 1px;
 }
 
 .mode-badge[data-mode="live"]::before {
-  background: var(--status-good);
+  background: var(--badge-good);
+}
+
+.mode-badge[data-mode="warning"]::before {
+  background: var(--badge-warning);
 }
 
 /* ---------- Buttons ---------- */
@@ -237,33 +248,32 @@ a {
 }
 
 .button--primary {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--button-primary-bg);
+  color: var(--button-primary-ink);
 }
 
 .button--primary:hover:not(:disabled) {
-  background: var(--accent-strong);
+  background: var(--button-primary-hover);
 }
 
 .button--secondary {
-  background: var(--surface-2);
-  border-color: var(--border);
-  color: var(--text-primary);
+  background: var(--surface-1);
+  border-color: var(--brand-blue);
+  color: var(--brand-blue);
 }
 
 .button--secondary:hover:not(:disabled) {
-  border-color: var(--text-muted);
+  background: var(--surface-2);
 }
 
 .button--ghost {
   flex: 0 0 auto;
   background: transparent;
-  color: var(--text-secondary);
+  color: var(--brand-magenta);
 }
 
 .button--ghost:hover:not(:disabled) {
   background: var(--surface-2);
-  color: var(--text-primary);
 }
 
 /* ---------- Form fields ---------- */
@@ -408,8 +418,9 @@ a {
 }
 
 .panel-section__title {
+  color: var(--brand-blue);
   font-size: 20px;
-  font-weight: 650;
+  font-weight: 700;
 }
 
 .panel-section__subtitle {
@@ -460,15 +471,19 @@ a {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: var(--text-primary);
-  color: var(--surface-1);
+  background: var(--marker-bg);
+  color: var(--marker-ink);
   font-size: 12px;
   font-weight: 700;
 }
 
 .stop-item--start .stop-item__badge {
-  background: var(--status-good);
-  color: #ffffff;
+  background: var(--marker-start-bg);
+  color: var(--marker-start-ink);
+}
+
+.stop-item--start {
+  border-color: var(--brand-gold);
 }
 
 .stop-item__text {
@@ -618,6 +633,13 @@ a {
   font-variant-numeric: tabular-nums;
 }
 
+.results__note {
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--brand-gold);
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
 .breakdown {
   padding: var(--space-3);
   border-radius: var(--radius-m);
@@ -653,9 +675,9 @@ a {
   place-items: center;
   border: 2px solid #ffffff;
   border-radius: 50%;
-  background: #0b0b0b;
+  background: var(--marker-bg);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
-  color: #ffffff;
+  color: var(--marker-ink);
   font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 700;
@@ -663,12 +685,24 @@ a {
 }
 
 .stop-marker--start {
-  background: #006300;
+  background: var(--marker-start-bg);
+  color: var(--marker-start-ink);
 }
 
 /* ---------- Map: route lines (Leaflet SVG paths) ----------
    CSS beats Leaflet's SVG presentation attributes, so route styling lives
    here. OSRM is dashed so the two routes differ by more than color. */
+
+/* ---------- Map: study area outline (Leaflet SVG rectangle) ---------- */
+
+.study-area {
+  fill: var(--brand-blue);
+  fill-opacity: 0.04;
+  stroke: var(--brand-blue);
+  stroke-width: 2px;
+  stroke-opacity: 0.7;
+  stroke-dasharray: 2 6;
+}
 
 .route-line {
   fill: none;
@@ -707,8 +741,13 @@ a {
 }
 
 .bench__title {
+  color: var(--brand-blue);
   font-size: 26px;
-  font-weight: 650;
+  font-weight: 700;
+}
+
+.bench__fallback {
+  font-size: 14px;
 }
 
 .bench__meta {
@@ -744,8 +783,13 @@ a {
   gap: var(--space-1);
   padding: var(--space-4) var(--space-5);
   border: 1px solid var(--border);
+  border-top: 4px solid var(--brand-blue);
   border-radius: var(--radius-l);
   background: var(--surface-1);
+}
+
+.stat-tile:first-child {
+  border-top-color: var(--brand-gold);
 }
 
 .stat-tile__label {
@@ -755,7 +799,7 @@ a {
 }
 
 .stat-tile__value {
-  color: var(--text-primary);
+  color: var(--brand-blue);
   font-size: 30px;
   font-weight: 650;
   line-height: 1.2;
@@ -791,8 +835,9 @@ a {
 }
 
 .chart-card__title {
+  color: var(--brand-blue);
   font-size: 16px;
-  font-weight: 650;
+  font-weight: 700;
 }
 
 .chart-card__subtitle {
@@ -816,6 +861,7 @@ a {
 
 .data-table__summary {
   padding: var(--space-4) var(--space-5);
+  color: var(--brand-blue);
   font-weight: 600;
   cursor: pointer;
 }
@@ -842,8 +888,8 @@ a {
 .bench-table thead th {
   position: sticky;
   top: 0;
-  background: var(--surface-1);
-  color: var(--text-secondary);
+  background: var(--surface-2);
+  color: var(--brand-blue);
   font-size: 12px;
   font-weight: 600;
   text-align: left;

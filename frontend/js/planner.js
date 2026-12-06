@@ -12,9 +12,12 @@ import {
   formatPercent,
   formatRuntime,
   formatSpeedRatio,
+  detectMode,
+  isInStudyArea,
   isMockMode,
   optimizeRoute,
   percentGap,
+  showModeBadge,
 } from "./common.js";
 
 /**
@@ -36,12 +39,19 @@ class MapView {
     this.markers = new Map();
     this.routeLayers = new Map();
 
-    this.map = L.map(elementId, { zoomControl: true }).setView(CONFIG.map.center, CONFIG.map.zoom);
+    const area = CONFIG.studyArea;
+    this.studyBounds = L.latLngBounds([area.south, area.west], [area.north, area.east]);
+    // zoomSnap 0.25 lets the map zoom in quarter steps so the study area fills the view.
+    this.map = L.map(elementId, { zoomControl: true, zoomSnap: 0.25 });
+    this.map.fitBounds(this.studyBounds, { padding: [20, 20] });
 
     L.tileLayer(CONFIG.map.tileUrl, {
       maxZoom: CONFIG.map.maxZoom,
       attribution: CONFIG.map.attribution,
     }).addTo(this.map);
+
+    // Outline of the area our road graph covers. Styled in css/style.css.
+    L.rectangle(this.studyBounds, { className: "study-area", interactive: false }).addTo(this.map);
 
     this.map.on("click", (event) => {
       this.handlers.onMapClick(event.latlng.lat, event.latlng.lng);
@@ -188,6 +198,7 @@ class ResultsPanel {
   constructor(handlers) {
     this.root = document.getElementById("results");
     this.breakdown = document.getElementById("breakdown");
+    this.note = document.getElementById("comparison-note");
 
     for (const toggle of this.root.querySelectorAll("[data-layer]")) {
       toggle.addEventListener("change", () => {
@@ -228,6 +239,10 @@ class ResultsPanel {
     this.setText("diff", "nodes", "—");
 
     this.showBreakdown(ours.runtime_breakdown_ms);
+
+    // e.g. "OSRM minimizes travel time, so it is only a fair reference for the duration metric."
+    this.note.textContent = response.comparison_status ?? "";
+    this.note.hidden = !response.comparison_status;
 
     // A fresh result means both routes are drawn, so reset the toggles.
     for (const toggle of this.root.querySelectorAll("[data-layer]")) {
@@ -278,6 +293,7 @@ const state = {
   stops: [], // [{ id, lat, lon }], first = start
   nextId: 1,
   busy: false,
+  ready: false, // true once detectMode() has picked sample data or the live API
 };
 
 const form = document.getElementById("route-form");
@@ -308,12 +324,7 @@ function setStatus(message, tone = "info") {
   }
 }
 
-function showMode() {
-  const mock = isMockMode();
-  modeBadge.dataset.mode = mock ? "mock" : "live";
-  modeBadge.textContent = mock ? "Sample data" : "Live API";
-  modeBadge.title = mock ? "Using the JSON files in /mock. Set useMock: false in js/common.js to use the API." : `Using ${CONFIG.apiBaseUrl}`;
-}
+const OUTSIDE_AREA = `Pick stops inside the outlined ${CONFIG.studyArea.name} area. Our road graph only covers that box.`;
 
 /* ---------- Stops ---------- */
 
@@ -338,6 +349,10 @@ function addStop(lat, lon) {
     setStatus(`You can add up to ${CONFIG.maxStops} stops.`, "error");
     return;
   }
+  if (!isInStudyArea(lat, lon)) {
+    setStatus(OUTSIDE_AREA, "error");
+    return;
+  }
   state.stops.push({ id: newStopId(), lat, lon });
   setStatus(state.stops.length < 2 ? "Add at least one more stop." : "");
   stopsChanged();
@@ -346,6 +361,11 @@ function addStop(lat, lon) {
 function moveStop(id, lat, lon) {
   const stop = state.stops.find((item) => item.id === id);
   if (!stop) return;
+  if (!isInStudyArea(lat, lon)) {
+    mapView.setStops(state.stops); // put the marker back where it was
+    setStatus(OUTSIDE_AREA, "error");
+    return;
+  }
   stop.lat = lat;
   stop.lon = lon;
   stopsChanged();
@@ -384,8 +404,8 @@ async function loadSampleStops() {
 /* ---------- Optimize ---------- */
 
 function updateButtons() {
-  optimizeButton.disabled = state.busy || state.stops.length < 2;
-  sampleButton.disabled = state.busy;
+  optimizeButton.disabled = !state.ready || state.busy || state.stops.length < 2;
+  sampleButton.disabled = !state.ready || state.busy;
   clearButton.disabled = state.busy || state.stops.length === 0;
 }
 
@@ -438,5 +458,10 @@ form.addEventListener("submit", handleOptimize);
 sampleButton.addEventListener("click", loadSampleStops);
 clearButton.addEventListener("click", clearAll);
 
-showMode();
 stopsChanged();
+
+detectMode().then(() => {
+  showModeBadge(modeBadge);
+  state.ready = true;
+  updateButtons();
+});

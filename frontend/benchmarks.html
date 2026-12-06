@@ -36,6 +36,7 @@
     </form>
 
     <p class="status" id="status" role="status" aria-live="polite" data-tone="info"></p>
+    <p class="bench__fallback" id="sample-link" hidden><a href="benchmarks.html?mock=1">View the sample charts instead</a></p>
 
     <div class="bench__content" id="bench-content" hidden>
       <section class="stat-grid" aria-label="Summary">
@@ -52,7 +53,7 @@
         <article class="stat-tile">
           <h2 class="stat-tile__label">Travel time vs OSRM</h2>
           <p class="stat-tile__value" data-stat="duration"></p>
-          <p class="stat-tile__note">Average. Positive means slower routes than OSRM.</p>
+          <p class="stat-tile__note">Average. See the note under the travel time chart.</p>
         </article>
         <article class="stat-tile">
           <h2 class="stat-tile__label">Compute time vs OSRM</h2>
@@ -64,7 +65,7 @@
       <section class="chart-grid" aria-label="Charts">
         <article class="chart-card">
           <h2 class="chart-card__title">Route distance vs OSRM</h2>
-          <p class="chart-card__subtitle">Average % longer than OSRM's route, by number of stops. Lower is better.</p>
+          <p class="chart-card__subtitle">Average % difference from OSRM's route length, by number of stops. Below 0 means shorter than OSRM.</p>
           <div class="chart-card__canvas">
             <canvas id="chart-distance" role="img" aria-label="Bar chart of average distance gap versus OSRM by number of stops. Values are in the data table below."></canvas>
           </div>
@@ -72,7 +73,7 @@
 
         <article class="chart-card">
           <h2 class="chart-card__title">Travel time vs OSRM</h2>
-          <p class="chart-card__subtitle">Average % slower than OSRM's route, by number of stops. Lower is better.</p>
+          <p class="chart-card__subtitle">Average % difference from OSRM's travel time, by number of stops. Our times use OSM speed limits; OSRM adds turn and traffic-signal penalties, so this gap is not a like-for-like comparison.</p>
           <div class="chart-card__canvas">
             <canvas id="chart-duration" role="img" aria-label="Bar chart of average travel time gap versus OSRM by number of stops. Values are in the data table below."></canvas>
           </div>
@@ -80,7 +81,7 @@
 
         <article class="chart-card">
           <h2 class="chart-card__title">Compute time</h2>
-          <p class="chart-card__subtitle">Average milliseconds per request, log scale. Lower is faster.</p>
+          <p class="chart-card__subtitle">Average milliseconds per request, log scale. Ours includes building the distance matrix; OSRM's includes the request to the local server.</p>
           <div class="chart-card__canvas">
             <canvas id="chart-runtime" role="img" aria-label="Line chart of average compute time by number of stops for each algorithm and OSRM. Values are in the data table below."></canvas>
           </div>
@@ -88,7 +89,7 @@
 
         <article class="chart-card">
           <h2 class="chart-card__title">Nodes explored</h2>
-          <p class="chart-card__subtitle">Average graph nodes searched per request (our algorithms only; OSRM doesn't report this).</p>
+          <p class="chart-card__subtitle">Average graph nodes searched per request (our algorithms only; OSRM doesn't report this). Orderings that share a distance matrix explore the same nodes, so their lines can overlap.</p>
           <div class="chart-card__canvas">
             <canvas id="chart-nodes" role="img" aria-label="Line chart of average nodes explored by number of stops for each of our algorithms. Values are in the data table below."></canvas>
           </div>

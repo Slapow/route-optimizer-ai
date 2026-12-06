@@ -25,7 +25,7 @@
     <aside class="planner__panel" aria-label="Route controls">
       <section class="panel-section">
         <h1 class="panel-section__title">Plan a route</h1>
-        <p class="panel-section__hint">Click the map to add stops. The first stop is the start. Drag a marker to move it.</p>
+        <p class="panel-section__hint">Click inside the outlined Toledo area to add stops. The first stop is the start. Drag a marker to move it.</p>
       </section>
 
       <section class="panel-section" aria-labelledby="stops-heading">
@@ -136,6 +136,8 @@
             <dd class="order-list__value" data-system="osrm" data-field="order"></dd>
           </div>
         </dl>
+
+        <p class="results__note" id="comparison-note" hidden></p>
 
         <div class="breakdown" id="breakdown" hidden>
           <h3 class="breakdown__title">Our compute time, by step</h3>

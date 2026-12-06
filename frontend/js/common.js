@@ -2,18 +2,26 @@
  * Front-end settings. These are the only values you should need to change
  * to connect the pages to the Python backend.
  *
- * Mock mode can also be switched per page load with a URL parameter:
- *   index.html?mock=0  -> use the live API
- *   index.html?mock=1  -> use the sample JSON in /mock
+ * Mock mode can also be forced per page load with a URL parameter:
+ *   index.html?mock=0  -> always use the live API
+ *   index.html?mock=1  -> always use the sample JSON in /mock
  */
 export const CONFIG = {
-  /** true = read sample JSON from /mock, false = call the Python API. */
-  useMock: true,
+  /**
+   * "auto" = use the live API if /api/health answers, otherwise sample data.
+   * true   = always use the sample JSON in /mock.
+   * false  = always use the Python API.
+   */
+  useMock: "auto",
+
+  /** How long "auto" waits for /api/health before falling back to sample data. */
+  healthTimeoutMs: 2500,
 
   /** Where the Python API (Flask/FastAPI) is running. */
   apiBaseUrl: "http://localhost:8000",
 
   endpoints: {
+    health: "/api/health",
     optimize: "/api/optimize",
     benchmarks: "/api/benchmarks",
   },
@@ -31,9 +39,19 @@ export const CONFIG = {
 
   maxStops: 25,
 
+  /**
+   * The area covered by our road graph and the OSRM data. Must match the box
+   * in src/get_map.py. Stops outside it are rejected before calling the API.
+   */
+  studyArea: {
+    name: "Toledo",
+    west: -83.65,
+    south: 41.6,
+    east: -83.45,
+    north: 41.72,
+  },
+
   map: {
-    center: [41.8819, -87.6278],
-    zoom: 14,
     maxZoom: 19,
     tileUrl: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
     // Leaflet requires the attribution as an HTML string.
@@ -49,12 +67,89 @@ export const CONFIG = {
  * The data shapes are documented in docs/API_CONTRACT.md.
  */
 
-/** Mock mode from the URL (?mock=0 / ?mock=1) or, failing that, CONFIG.useMock. */
-export function isMockMode() {
+/**
+ * Which data source the page is using. Filled in by detectMode(), which each
+ * page awaits before loading data.
+ *   mock:   true = sample JSON, false = live API
+ *   forced: true when ?mock= or CONFIG.useMock chose the mode (not "auto")
+ *   osrm:   true/false from /api/health, or null when unknown
+ */
+const mode = { mock: CONFIG.useMock !== false, forced: false, osrm: null };
+
+function forcedMode() {
   const param = new URLSearchParams(window.location.search).get("mock");
   if (param === "1" || param === "true") return true;
   if (param === "0" || param === "false") return false;
-  return CONFIG.useMock;
+  if (CONFIG.useMock === true || CONFIG.useMock === false) return CONFIG.useMock;
+  return null;
+}
+
+/** Ask /api/health whether the API (and OSRM) is running. Never throws. */
+async function checkHealth() {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), CONFIG.healthTimeoutMs);
+  try {
+    const response = await fetch(CONFIG.apiBaseUrl + CONFIG.endpoints.health, { signal: controller.signal });
+    if (!response.ok) return null;
+    return await response.json();
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Decide between sample data and the live API. Call once per page load. */
+export async function detectMode() {
+  const forced = forcedMode();
+  mode.forced = forced !== null;
+  if (forced === true) {
+    mode.mock = true;
+    return mode;
+  }
+  const health = await checkHealth();
+  mode.osrm = health && typeof health.osrm_connected === "boolean" ? health.osrm_connected : null;
+  // Forced live mode stays live even if the health check fails, so the
+  // real error shows up when the page calls the API.
+  mode.mock = forced === false ? false : health === null;
+  return mode;
+}
+
+export function isMockMode() {
+  return mode.mock;
+}
+
+/** Text for the header badge: { state: "mock" | "live" | "warning", label, title }. */
+export function describeMode() {
+  if (mode.mock) {
+    return {
+      state: "mock",
+      label: "Sample data",
+      title: mode.forced
+        ? "Sample-data mode is switched on (?mock=1 or CONFIG.useMock)."
+        : "The Python API isn't running, so this page shows sample data. Start it with: python -m src.api",
+    };
+  }
+  if (mode.osrm === false) {
+    return {
+      state: "warning",
+      label: "Live · OSRM not running",
+      title: "The API is running, but OSRM isn't. Start the OSRM Docker container (see BACKEND_SETUP.md).",
+    };
+  }
+  return {
+    state: "live",
+    label: mode.osrm ? "Live · OSRM connected" : "Live API",
+    title: `Using ${CONFIG.apiBaseUrl}`,
+  };
+}
+
+/** Fill the header badge in either page. */
+export function showModeBadge(badge) {
+  const { state, label, title } = describeMode();
+  badge.dataset.mode = state;
+  badge.textContent = label;
+  badge.title = title;
 }
 
 async function requestJson(url, options = {}) {
@@ -238,6 +333,12 @@ export function percentGap(value, reference) {
 
 export function formatCoords(lat, lon) {
   return `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+}
+
+/** True if the point is inside CONFIG.studyArea. */
+export function isInStudyArea(lat, lon) {
+  const area = CONFIG.studyArea;
+  return lat >= area.south && lat <= area.north && lon >= area.west && lon <= area.east;
 }
 
 /**
