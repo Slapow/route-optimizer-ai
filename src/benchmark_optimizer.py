@@ -9,12 +9,17 @@ from src.optimizer import optimize
 def run_benchmarks(data):
     rows = []
     case_ids = set()
+    round_trip = None
     for case in data["cases"]:
         case_id = case["case_id"]
         if case_id in case_ids:
             raise ValueError("Each case_id must be unique")
         case_ids.add(case_id)
         request = case["request"]
+        if round_trip is None:
+            round_trip = request["round_trip"]
+        if request["round_trip"] != round_trip:
+            raise ValueError("All cases must use the same round_trip setting")
         if request["metric"] != data["metric"]:
             raise ValueError("All cases must use the benchmark metric")
         ids = [stop["id"] for stop in request["stops"]]
