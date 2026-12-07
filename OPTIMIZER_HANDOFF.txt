@@ -7,7 +7,8 @@ Run these commands from the repository folder:
 
 The demo is made-up data, including its OSRM comparison. It proves the code runs;
 it is not a measured OSRM benchmark. Its open route improves from 65 to 60 seconds.
-Real backend and OSRM measurements are still needed for the project evaluation.
+The backend now includes a live API, matrix builder, and OSRM client. Real runs
+need the local Toledo graph and OSRM server described in BACKEND_SETUP.md.
 
 Backend integration:
   from src.optimizer import optimize
@@ -30,6 +31,12 @@ Without started_at, runtime_ms measures optimize() only.
 The API layer must catch ValueError and return {"error": str(error)} with a 4xx
 status for invalid data. This module does not create an HTTP endpoint.
 
+The current src/api.py already calls optimize() with the matrix builder's snapped
+stops, both matrices, road paths, node count, and request start time. It passes
+osrm_result=None temporarily, then fills results.osrm using src/compare.py after
+our timing finishes. Do not send that temporary response to the frontend before
+the OSRM result is added. The API reports OSRM failures as HTTP 502.
+
 The result contains stops, metric, round_trip, results.ours, and results.osrm.
 The first stop stays fixed. Round trips include the return cost and geometry but
 list the start ID only once. Driven paths are joined without repeated endpoints.
@@ -50,7 +57,7 @@ paths, before ordering. The runner adds it to each measured ordering/assembly ti
 This avoids comparing ordering-only time against OSRM's complete runtime.
 Each case's OSRM measurement must use the same round-trip setting and fixed start.
 Do not mix one-way and round-trip cases in a single chart series: the chart schema
-has no round_trip field. Use separate benchmark files for those experiments.
+has no round_trip field. The runner now rejects mixed trip types in one file.
 The runner saves the exact BenchmarkFile fields and one OSRM row per case. It adds
 two ours rows, labeled with the matrix algorithm and Nearest Neighbor or 2-opt.
 It makes no network calls. The backend supplies actual OSRM results.
@@ -63,4 +70,23 @@ Files edited for Seth's part:
   data/optimizer_demo_benchmarks.json: demo output from the benchmark command.
   OPTIMIZER_HANDOFF.txt: integration notes and this edit record.
 
-Frontend and docs files were only read. The empty backend files were not edited.
+Frontend and docs files were only read. Teammates' backend files were not edited.
+
+Integration update after pulling main at 3b3c8a7:
+  src/optimizer.py: reject invalid path points and invalid node counts before
+  they reach the frontend. Require at least two points per selected road path.
+  src/benchmark_optimizer.py: reject mixed one-way and round-trip cases.
+  tests/test_optimizer.py: add regression checks and backend/API/OSRM-adapter
+  integration checks for both graph algorithms, both metrics, and both trip types.
+  Also check two stop IDs snapped to the same road location.
+  Integration tests use a small synthetic graph and simulated OSRM HTTP response;
+  they do not require downloaded map data or a real OSRM server.
+  OPTIMIZER_HANDOFF.txt: update these connection details and the edit record.
+
+For the live map, start the API as described in BACKEND_SETUP.md, then open
+http://localhost:8000/?mock=0 and choose stops in Toledo. The frontend still
+defaults to sample mode and starts in Chicago. Its owner controls those defaults.
+The real benchmark entry point is python -m src.run_benchmarks. It builds cases
+from the graph, calls OSRM, and passes the data to this benchmark runner.
+Use duration for fair OSRM comparisons: OSRM's trip service minimizes travel time.
+The API includes a comparison_status note when the request uses distance.

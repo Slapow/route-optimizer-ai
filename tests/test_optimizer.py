@@ -5,6 +5,7 @@ import random
 import unittest
 from pathlib import Path
 from time import perf_counter
+from unittest.mock import Mock, patch
 
 from src.benchmark_optimizer import run_benchmarks
 from src.optimizer import nearest_neighbor, optimize, route_cost, two_opt
@@ -143,10 +144,11 @@ class OptimizerTests(unittest.TestCase):
             case[field].pop()
             with self.assertRaises(ValueError):
                 solve(case)
-        case = sample_case()
-        case["paths"][0][2] = []
-        with self.assertRaises(ValueError):
-            solve(case)
+        for path in (None, [], [[41.0, -87.0]]):
+            case = sample_case()
+            case["paths"][0][2] = path
+            with self.assertRaises(ValueError):
+                solve(case)
 
     def test_invalid_requests(self):
         for field, value in (("metric", "speed"), ("algorithm", "other"), ("round_trip", "false")):
@@ -165,6 +167,90 @@ class OptimizerTests(unittest.TestCase):
             case["request"]["stops"] = [case["request"]["stops"][0]] * count
             with self.assertRaises(ValueError):
                 solve(case)
+
+    def test_invalid_road_points(self):
+        for point in (None, [41.0], [41.0, -87.0, 0], [float("nan"), -87.0],
+                      [True, -87.0], [91.0, -87.0], [41.0, -181.0]):
+            with self.subTest(point=point):
+                case = sample_case()
+                case["paths"][0][2][0] = point
+                with self.assertRaises(ValueError):
+                    solve(case)
+
+    def test_invalid_node_counts(self):
+        for count in (-1, True, 1.5):
+            with self.subTest(count=count):
+                with self.assertRaises(ValueError):
+                    solve(sample_case(), nodes_explored=count)
+
+    def test_backend_api_and_osrm_adapter(self):
+        from src.api import calculate
+        from src.distance_matrix import build_matrices
+        from test_backend import fixture, stops
+
+        graph = fixture()
+
+        def matrices(graph, stops, algorithm, metric):
+            return build_matrices(graph, stops, algorithm, metric, node_ids=[0, 1, 2])
+
+        for algorithm in ("astar", "dijkstra"):
+            for metric in ("duration", "distance"):
+                for round_trip in (False, True):
+                    with self.subTest(algorithm=algorithm, metric=metric, round_trip=round_trip):
+                        request = {"stops": stops(graph), "algorithm": algorithm,
+                                   "metric": metric, "round_trip": round_trip}
+                        points = [[stop["lon"], stop["lat"]] for stop in request["stops"]]
+                        if round_trip:
+                            points.append(points[0])
+                        osrm = Mock()
+                        osrm.status_code = 200
+                        osrm.json.return_value = {
+                            "code": "Ok",
+                            "waypoints": [{"waypoint_index": i} for i in range(3)],
+                            "trips": [{"distance": 650.0, "duration": 60.0,
+                                       "geometry": {"coordinates": points}}],
+                        }
+                        with patch("src.api.build_matrices", side_effect=matrices), \
+                                patch("src.compare.requests.get", return_value=osrm) as get:
+                            response = calculate(graph, request)
+                        ours = response["results"]["ours"]
+                        expected_time = 10 if metric == "duration" else 25
+                        if round_trip:
+                            expected_time += 40
+                        self.assertEqual(ours["duration_s"], expected_time)
+                        self.assertEqual(ours["order"], ["s0", "s1", "s2"])
+                        self.assertGreater(ours["nodes_explored"], 0)
+                        self.assertGreaterEqual(ours["runtime_ms"], 0)
+                        self.assertEqual(response["results"]["osrm"]["geometry"][0],
+                                         [41.65, -83.54])
+                        params = get.call_args.kwargs["params"]
+                        self.assertEqual(params["source"], "first")
+                        self.assertEqual(params["roundtrip"], str(round_trip).lower())
+                        if round_trip:
+                            self.assertEqual(ours["geometry"][0], ours["geometry"][-1])
+                        if metric == "distance":
+                            self.assertIn("comparison_status", response)
+                        json.dumps(response, allow_nan=False)
+
+    def test_backend_coincident_stops(self):
+        from src.distance_matrix import build_matrices
+        from test_backend import fixture, stops
+
+        graph = fixture()
+        first = stops(graph)[0]
+        shared_stops = [first, dict(first, id="same-location")]
+        data = build_matrices(graph, shared_stops, node_ids=[0, 0])
+        for round_trip in (False, True):
+            request = {"stops": data["stops"], "algorithm": "astar",
+                       "metric": "duration", "round_trip": round_trip}
+            response = optimize(request, data["distance_matrix"], data["duration_matrix"],
+                                data["paths"], None, nodes_explored=data["nodes_explored"])
+            ours = response["results"]["ours"]
+            self.assertEqual(ours["order"], ["s0", "same-location"])
+            self.assertEqual(ours["duration_s"], 0)
+            self.assertEqual(ours["distance_m"], 0)
+            self.assertEqual(ours["nodes_explored"], 0)
+            self.assertGreaterEqual(len(ours["geometry"]), 2)
 
     def test_benchmark_contract_and_timings(self):
         case = sample_case()
@@ -193,6 +279,16 @@ class OptimizerTests(unittest.TestCase):
             run_benchmarks(data)
         case["osrm_result"]["order"] = ["s1", "s2", "s3"]
         with self.assertRaises(ValueError):
+            run_benchmarks(data)
+
+    def test_benchmark_keeps_trip_types_separate(self):
+        first = sample_case()
+        second = sample_case()
+        second["case_id"] = "round-trip"
+        second["request"]["round_trip"] = True
+        data = {"area": "Synthetic test", "metric": "duration", "osrm_profile": "car",
+                "cases": [first, second]}
+        with self.assertRaisesRegex(ValueError, "round_trip"):
             run_benchmarks(data)
 
 

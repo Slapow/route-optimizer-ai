@@ -62,6 +62,9 @@ def optimize(request, distance_matrix, duration_matrix, paths, osrm_result,
         raise ValueError("round_trip must be a boolean")
     if method not in ("nearest_neighbor", "two_opt"):
         raise ValueError("method must be nearest_neighbor or two_opt")
+    if nodes_explored is not None:
+        if type(nodes_explored) is not int or nodes_explored < 0:
+            raise ValueError("nodes_explored must be a nonnegative integer or None")
     ids = [stop["id"] for stop in stops]
     if any(not isinstance(stop_id, str) for stop_id in ids) or len(set(ids)) != len(ids):
         raise ValueError("Stop IDs must be unique strings")
@@ -96,8 +99,18 @@ def optimize(request, distance_matrix, duration_matrix, paths, osrm_result,
     # Path points use [latitude, longitude].
     for i in range(len(legs) - 1):
         path = paths[legs[i]][legs[i + 1]]
-        if not path:
-            raise ValueError("A driven path is required for every selected leg")
+        if not isinstance(path, (list, tuple)) or len(path) < 2:
+            raise ValueError("Each selected path needs at least two points")
+        for point in path:
+            if not isinstance(point, (list, tuple)) or len(point) != 2:
+                raise ValueError("Path points must be [latitude, longitude]")
+            for value in point:
+                if isinstance(value, bool) or not isinstance(value, (int, float)):
+                    raise ValueError("Path coordinates must be finite numbers")
+                if not math.isfinite(value):
+                    raise ValueError("Path coordinates must be finite numbers")
+            if not (-90 <= point[0] <= 90 and -180 <= point[1] <= 180):
+                raise ValueError("Invalid path latitude or longitude")
         if geometry and geometry[-1] == path[0]:
             geometry.extend(path[1:])
         else:
