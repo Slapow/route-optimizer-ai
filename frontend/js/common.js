@@ -1,11 +1,4 @@
-/**
- * Front-end settings. These are the only values you should need to change
- * to connect the pages to the Python backend.
- *
- * Mock mode can also be forced per page load with a URL parameter:
- *   index.html?mock=0  -> always use the live API
- *   index.html?mock=1  -> always use the sample JSON in /mock
- */
+/** Front-end settings */
 export const CONFIG = {
   /**
    * "auto" = use the live API if /api/health answers, otherwise sample data.
@@ -14,10 +7,10 @@ export const CONFIG = {
    */
   useMock: "auto",
 
-  /** How long "auto" waits for /api/health before falling back to sample data. */
+  /** How long auto waits for /api/health before falling back to sample data. */
   healthTimeoutMs: 2500,
 
-  /** Where the Python API (Flask/FastAPI) is running. */
+  /** Where the Python API is running. */
   apiBaseUrl: "http://localhost:8000",
 
   endpoints: {
@@ -26,10 +19,6 @@ export const CONFIG = {
     benchmarks: "/api/benchmarks",
   },
 
-  /**
-   * Optional: load benchmark results from a static JSON file instead of the
-   * API, e.g. "data/benchmarks.json". Leave as null to use the API endpoint.
-   */
   benchmarksFile: null,
 
   mockFiles: {
@@ -60,14 +49,6 @@ export const CONFIG = {
 };
 
 /**
- * All network access lives here. Pages call these functions and never use
- * fetch() directly, so switching between mock data and the live API is a
- * single setting in CONFIG above.
- *
- * The data shapes are documented in docs/API_CONTRACT.md.
- */
-
-/**
  * Which data source the page is using. Filled in by detectMode(), which each
  * page awaits before loading data.
  *   mock:   true = sample JSON, false = live API
@@ -84,7 +65,7 @@ function forcedMode() {
   return null;
 }
 
-/** Ask /api/health whether the API (and OSRM) is running. Never throws. */
+/** Ask /api/health whether the API and OSRM is running. */
 async function checkHealth() {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), CONFIG.healthTimeoutMs);
@@ -177,10 +158,6 @@ async function requestJson(url, options = {}) {
   return body;
 }
 
-/* ---------- Response checks ----------
-   These give teammates a clear message when the backend's JSON doesn't match
-   the contract, instead of a blank map or a cryptic TypeError. */
-
 const ROUTE_FIELDS = ["system", "algorithm", "order", "distance_m", "duration_s", "runtime_ms", "nodes_explored", "geometry"];
 
 function checkRouteResult(result, name) {
@@ -228,8 +205,6 @@ export function checkBenchmarkFile(data) {
   return data;
 }
 
-/* ---------- Public API ---------- */
-
 /**
  * Ask the backend to optimize a route.
  * In mock mode the request is ignored and the sample result is returned.
@@ -245,7 +220,7 @@ export async function optimizeRoute(request) {
   return checkOptimizeResponse(data);
 }
 
-/** Load benchmark results (mock file, static file, or API). */
+/** Load benchmark results mock file, static file, or API. */
 export async function fetchBenchmarks() {
   let url;
   if (isMockMode()) {
@@ -258,7 +233,7 @@ export async function fetchBenchmarks() {
   return checkBenchmarkFile(await requestJson(url));
 }
 
-/** The stops from the sample file, for the "Load sample stops" button. */
+/** The stops from the sample file, for the load sample stops button. */
 export async function fetchSampleStops() {
   const data = await requestJson(CONFIG.mockFiles.optimize);
   return data.stops;
@@ -317,7 +292,7 @@ export function formatPercent(value, digits = 1) {
   return `${sign}${Math.abs(rounded).toFixed(digits)}%`;
 }
 
-/** How our runtime compares with OSRM's, e.g. "15.6× slower". */
+/** How our runtime compares with OSRM's */
 export function formatSpeedRatio(ours, reference) {
   if (isMissing(ours) || isMissing(reference) || ours <= 0 || reference <= 0) return DASH;
   const ratio = ours / reference;
@@ -343,8 +318,7 @@ export function isInStudyArea(lat, lon) {
 
 /**
  * Reads colors from the CSS custom properties in css/style.css, so Chart.js
- * and Leaflet use the same colors as the stylesheet. Never hard-code a color
- * in JavaScript; add a variable to style.css instead.
+ * and Leaflet use the same colors as the stylesheet.
  */
 
 export function cssVar(name) {
