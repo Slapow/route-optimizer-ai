@@ -1,14 +1,14 @@
 :root {
   color-scheme: light;
 
-  /* Brand colors (from the team's color scheme) */
+  /* UT Colors */
   --brand-blue: #003e7e;
   --brand-blue-dark: #002a57;
   --brand-magenta: #a2047d;
   --brand-gold: #ffd200;
   --brand-gold-strong: #f0c400;
 
-  /* Surfaces & ink */
+  /* Surfaces */
   --page-bg: #f2f5f9;
   --surface-1: #ffffff;
   --surface-2: #e8eef6;
@@ -19,13 +19,13 @@
   --gridline: #e2e8f0;
   --baseline: #b6c2d1;
 
-  /* Header (brand blue bar with a gold stripe) */
+  /* Header */
   --header-bg: var(--brand-blue);
   --header-ink: #ffffff;
   --header-ink-muted: rgba(255, 255, 255, 0.78);
   --header-hover: rgba(255, 255, 255, 0.12);
 
-  /* Accent (links, focus, primary buttons) */
+  /* Accents */
   --accent: var(--brand-blue);
   --accent-strong: var(--brand-blue-dark);
   --focus: var(--brand-magenta);
@@ -33,7 +33,7 @@
   --button-primary-hover: var(--brand-gold-strong);
   --button-primary-ink: var(--brand-blue);
 
-  /* Status (always paired with text, never color alone) */
+  /* Status */
   --status-info: #3b4a5e;
   --status-good: #0b7a3e;
   --status-warning: #9a6400;
@@ -42,18 +42,13 @@
   --badge-warning: var(--brand-gold);
   --badge-muted: rgba(255, 255, 255, 0.55);
 
-  /* Chart series - fixed order, never cycled. Brand hues adjusted so every
-     pair stays distinguishable for color-blind readers (checked with a
-     palette validator). Slot 1 = our main algorithm, slot 2 = OSRM, the rest
-     = other algorithms of ours. */
   --series-1: #1a56a0;
   --series-2: #e05bb5;
   --series-3: #c99a00;
   --series-4: #2e9b5f;
   --series-5: #8a63d2;
 
-  /* Map: the exact brand colors. OSRM is also dashed, so the two routes
-     differ by more than color. */
+  /* Map */
   --route-ours: var(--brand-blue);
   --route-osrm: var(--brand-magenta);
   --marker-bg: var(--brand-blue);
@@ -74,8 +69,6 @@
   --space-6: 32px;
   --header-height: 60px;
 }
-
-/* ---------- Reset-ish ---------- */
 
 *,
 *::before,
@@ -129,7 +122,7 @@ a {
   border: 0;
 }
 
-/* ---------- Header ---------- */
+/* Header */
 
 .site-header {
   display: flex;
@@ -225,7 +218,7 @@ a {
   background: var(--badge-warning);
 }
 
-/* ---------- Buttons ---------- */
+/* Buttons */
 
 .button-row {
   display: flex;
@@ -276,7 +269,7 @@ a {
   background: var(--surface-2);
 }
 
-/* ---------- Form fields ---------- */
+/* Form fields */
 
 .field {
   display: flex;
@@ -313,7 +306,7 @@ a {
   accent-color: var(--accent);
 }
 
-/* ---------- Status message ---------- */
+/* Status message */
 
 .status {
   min-height: 1.5em;
@@ -342,7 +335,7 @@ a {
   content: "✓ ";
 }
 
-/* ---------- Route line keys (legend swatches) ---------- */
+/* Route line keys */
 
 .route-key {
   display: inline-block;
@@ -357,14 +350,14 @@ a {
   border-top: 3px dashed var(--route-osrm);
 }
 
-/* ---------- Tables ---------- */
+/* Tables */
 
 .data-num {
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
-/* Route planner page: side panel + full-height map. */
+/* Route planner page */
 
 .planner {
   display: grid;
@@ -403,7 +396,7 @@ a {
   }
 }
 
-/* ---------- Panel sections ---------- */
+/* Panel sections */
 
 .panel-section {
   display: flex;
@@ -440,7 +433,7 @@ a {
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- Stop list ---------- */
+/* Stop list */
 
 .stop-list {
   display: flex;
@@ -519,7 +512,7 @@ a {
   color: var(--status-critical);
 }
 
-/* ---------- Form ---------- */
+/* Form */
 
 .route-form {
   padding-top: var(--space-4);
@@ -530,7 +523,7 @@ a {
   cursor: progress;
 }
 
-/* ---------- Results ---------- */
+/* Results */
 
 .results {
   padding-top: var(--space-4);
@@ -668,7 +661,7 @@ a {
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- Map: stop markers (Leaflet divIcon) ---------- */
+/* Map stop markers */
 
 .stop-marker {
   display: grid;
@@ -688,12 +681,6 @@ a {
   background: var(--marker-start-bg);
   color: var(--marker-start-ink);
 }
-
-/* ---------- Map: route lines (Leaflet SVG paths) ----------
-   CSS beats Leaflet's SVG presentation attributes, so route styling lives
-   here. OSRM is dashed so the two routes differ by more than color. */
-
-/* ---------- Map: study area outline (Leaflet SVG rectangle) ---------- */
 
 .study-area {
   fill: var(--brand-blue);
@@ -723,7 +710,7 @@ a {
   stroke-dasharray: 8 8;
 }
 
-/* Benchmarks page: summary tiles, chart cards and the data table. */
+/* Benchmarks page with summary tiles, chart cards, and the data table. */
 
 .bench {
   display: flex;
@@ -755,7 +742,7 @@ a {
   color: var(--text-secondary);
 }
 
-/* ---------- Filters: one row above everything they scope ---------- */
+/* Filters */
 
 .filter-row {
   display: flex;
@@ -769,7 +756,7 @@ a {
   gap: var(--space-3);
 }
 
-/* ---------- Stat tiles ---------- */
+/* Stat tiles */
 
 .stat-grid {
   display: grid;
@@ -810,7 +797,7 @@ a {
   font-size: 13px;
 }
 
-/* ---------- Chart cards ---------- */
+/* Chart cards */
 
 .chart-grid {
   display: grid;
@@ -851,7 +838,7 @@ a {
   margin-top: var(--space-3);
 }
 
-/* ---------- Data table ---------- */
+/* Data table */
 
 .data-table {
   border: 1px solid var(--border);
