@@ -1,13 +1,3 @@
-# Backend setup and API connection status
-
-> **Current status:** OSRM is now connected. For the full step-by-step setup
-> (Docker commands, graph, API, frontend) jump to the last section,
-> "OSRM connection". The sections above are the earlier API update notes.
-
-This update is based on main snapshot `e652d12e33916515fbfabff518ba3552ecfd16b6`.
-It changes only `src/api.py`, `tests/test_api.py`, and this document.
-No frontend, map-loading, or optimizer files are replaced.
-
 ## What this update fixes
 
 The server now handles connections in separate threads. A browser connection
@@ -19,46 +9,6 @@ not a limit on the time a routing algorithm can spend computing.
 The server still binds to this computer only, at `127.0.0.1:8000`.
 It is intended for the local class demonstration.
 
-## What it does not fix yet
-
-The API still returns `results.osrm: null`. The original frontend's documented
-contract requires a complete OSRM RouteResult and rejects null. This update
-does not claim the original frontend can display a live route yet.
-
-The missing work is the OSRM adapter: making genuine requests to the team's
-OSRM server and converting its results into the existing frontend contract.
-Starting OSRM by itself will not connect it automatically; the API currently
-contains no OSRM client. Do not insert sample numbers to bypass the contract.
-
-The original frontend also starts in Chicago and defaults to mock mode.
-The frontend owner can decide how to update those defaults. No frontend
-source changes are required just to switch to live mode: append `?mock=0`.
-With that switch, select points in Toledo rather than the Chicago sample stops.
-Even with valid Toledo stops, the null OSRM response remains a blocker.
-
-## Install this update safely in your existing clone
-
-1. Stop the running API terminal with Ctrl+C.
-2. In GitHub Desktop, switch to main, Fetch origin, and Pull origin if offered.
-   If asked about uncommitted work on your previous branch, leave that work on
-   the previous branch. Do not discard it. If a conflict or unfamiliar prompt
-   appears, resolve it before continuing or ask for help.
-3. Create a new branch from updated main named `backend-api-followup`.
-4. Copy the three files from this ZIP into their matching project locations.
-   If main has newer edits to either Python file than the snapshot above,
-   review the differences before replacing it.
-5. Run the tests below. Commit only these three files on the new branch.
-6. Push the branch and open a pull request into main for review.
-
-Suggested PR title: `Prevent API loading stalls and document backend startup`.
-
-Suggested PR description:
-
-> Uses threaded request handling so idle browser connections and active route
-> calculations do not block health checks or static file requests. Adds two
-> HTTP regression tests and backend startup documentation. No frontend changes.
-> OSRM integration remains pending; the original frontend still requires a
-> complete OSRM result for live route display.
 
 ## Run locally (Windows PowerShell, from repository root)
 
@@ -102,8 +52,7 @@ Start the server:
 .\.venv\Scripts\python.exe -m src.api
 ```
 
-Keep that terminal open. The original README's `python main.py` command does
-not start this server because main.py is still empty.
+Keep that terminal open. 
 
 Open `http://localhost:8000/api/health`. Expected:
 
@@ -118,26 +67,6 @@ but full route display will still fail until OSRM results are implemented.
 The benchmark endpoint returns 404 until genuine results exist at
 `data/benchmarks.json`. The demo benchmark JSON is synthetic and is not a
 substitute for measured results.
-
-## Ask the map/OSRM teammate for this information
-
-Suggested message:
-
-> My backend is merged into main. You mentioned OSRM is running locally. Could
-> you send the exact address/port, the commands or Docker setup to run it on my
-> computer, and which map dataset and routing profile it uses? I need to connect
-> the API to it so the frontend gets real OSRM results.
-
-`localhost` always refers to the computer making the request. A server running
-only on your teammate's localhost is not automatically reachable from your
-computer. Prefer reproducing their local setup, or obtain an address that is
-actually reachable from the machine running the Python API. No GitHub changes
-make one teammate's local service available to everyone else automatically.
-
-Before benchmarking, agree on the map area, profile, route objective, fixed
-start/end behavior, and return-to-start setting. The backend adapter must
-preserve [lat, lon] for the frontend and translate OSRM's coordinate order.
-OSRM request latency must be measured separately from our own routing runtime.
 
 ## Reference
 

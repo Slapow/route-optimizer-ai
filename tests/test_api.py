@@ -13,7 +13,7 @@ from src.compare import OsrmError
 from src.distance_matrix import build_matrices as real_matrices
 from test_backend import fixture, stops
 
-# Stand-in for a real OSRM answer, so these tests never need an OSRM server.
+# Stand-in for a real OSRM answer
 FAKE_OSRM = {'system': 'osrm', 'algorithm': 'OSRM trip', 'order': ['s0', 's1', 's2'],
              'distance_m': 250.0, 'duration_s': 10.0, 'runtime_ms': 1.5,
              'nodes_explored': None, 'geometry': [[41.65, -83.54], [41.65, -83.538]]}

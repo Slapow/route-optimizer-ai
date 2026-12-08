@@ -1,4 +1,3 @@
-"""Local real-graph check. No OSRM claims, calls or fabricated comparison."""
 import json
 import math
 from time import perf_counter

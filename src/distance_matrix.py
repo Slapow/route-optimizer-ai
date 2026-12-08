@@ -1,4 +1,3 @@
-"""Build Seth's matrices and driven paths in request stop order."""
 import math
 from time import perf_counter
 from src.astar import RoadRouter, great_circle
@@ -6,13 +5,7 @@ from src.astar import RoadRouter, great_circle
 
 def build_matrices(graph, stops, algorithm='astar', metric='duration', *,
                    node_ids=None, max_snap_m=1000.0):
-    """Return matrices, paths, snapped stops, heap-pop count and runtime.
-
-    node_ids is optional for tests or already-snapped stops. Normal callers
-    omit it and use the existing get_map.nearest_node helper. Reject points
-    over max_snap_m from a node; the default 1 km is a configurable policy.
-    Both matrices describe the SAME selected path, never two separate routes.
-    """
+    
     started = perf_counter()
     if algorithm not in ('astar', 'dijkstra') or metric not in ('duration', 'distance'):
         raise ValueError('Use astar/dijkstra and duration/distance')

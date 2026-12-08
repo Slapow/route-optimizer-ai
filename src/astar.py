@@ -1,4 +1,3 @@
-"""Own A*/Dijkstra implementation for the unprojected OSMnx road graph."""
 import heapq
 import math
 from itertools import count
@@ -12,13 +11,7 @@ def great_circle(a, b):
 
 
 class RoadRouter:
-    """Prepare once per graph; do not mutate the graph while using this router.
-
-    The heuristic is straight-line distance times a conservative cost/meter
-    bound taken from EVERY edge. Thus h(u) <= cost(u,v) + h(v), even with
-    rounded edge lengths. For duration the bound has units seconds/meter.
-    A zero-cost nonzero-distance edge makes the bound zero (Dijkstra fallback).
-    """
+    
     def __init__(self, graph):
         if not graph.is_directed() or not graph.is_multigraph():
             raise ValueError('Expected a directed MultiDiGraph from get_map.load_graph()')

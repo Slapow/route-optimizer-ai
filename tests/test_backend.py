@@ -1,4 +1,3 @@
-"""Synthetic tests use only the standard library; optional real OSMnx smoke test."""
 import importlib.util
 import math
 import random
@@ -14,7 +13,6 @@ class Nodes(dict):
 
 
 class Graph:
-    """Small test double for the subset of MultiDiGraph used by RoadRouter."""
     def __init__(self):
         self.graph = {'crs': 'EPSG:4326'}
         self.nodes = Nodes()

@@ -1,4 +1,3 @@
-"""Local-development HTTP API and static frontend. Run python -m src.api."""
 import json
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
