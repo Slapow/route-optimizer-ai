@@ -19,11 +19,6 @@ import {
   showModeBadge,
 } from "./common.js";
 
-/**
- * Pure data helpers for the benchmarks page: no DOM, no Chart.js.
- * Input is the `rows` array of a BenchmarkFile (docs/API_CONTRACT.md).
- */
-
 function unique(values) {
   return [...new Set(values)];
 }
@@ -34,12 +29,12 @@ function mean(values) {
   return valid.reduce((sum, value) => sum + value, 0) / valid.length;
 }
 
-/** Names of our algorithms, sorted, so colors stay stable between loads. */
+/** Names of our algorithms. */
 function listOurAlgorithms(rows) {
   return unique(rows.filter((row) => row.system === "ours").map((row) => row.algorithm)).sort();
 }
 
-/** Display name of the OSRM rows (e.g. "OSRM trip"). */
+/** Display name of the OSRM rows */
 function osrmName(rows) {
   const row = rows.find((item) => item.system === "osrm");
   return row ? row.algorithm : "OSRM";
@@ -103,14 +98,6 @@ function summarize(rows, algorithms) {
     osrmRuntime: mean(osrm.map((row) => row.runtime_ms)),
   };
 }
-
-/**
- * Builds the four Chart.js charts. Colors come from CSS variables
- * (css/style.css) via cssVar(), so nothing visual is hard-coded here except
- * chart geometry (bar thickness, line width, point size).
- *
- * Chart.js is loaded as a global `Chart` from benchmarks.html.
- */
 
 /** Categorical slots for our algorithms. Slot 2 is reserved for OSRM. */
 const OUR_SLOTS = [1, 3, 4, 5];
@@ -304,10 +291,6 @@ function renderCharts(model) {
   );
 }
 
-/* ==========================================================================
-   Stat tiles and page header line
-   ========================================================================== */
-
 /** Fills the page header line and the four stat tiles. */
 
 function setStat(name, text) {
@@ -336,10 +319,6 @@ function renderSummary(summary) {
   setStat("duration", formatPercent(summary.durationGap));
   setStat("runtime", formatSpeedRatio(summary.oursRuntime, summary.osrmRuntime));
 }
-
-/* ==========================================================================
-   Data table
-   ========================================================================== */
 
 /**
  * Renders the data table (the accessible, no-hover view of every value)
@@ -380,10 +359,6 @@ function renderTable(rows) {
 
   body.replaceChildren(...items);
 }
-
-/* ==========================================================================
-   Page controller: load, filter, render
-   ========================================================================== */
 
 /**
  * Benchmarks page controller: loads the BenchmarkFile, applies the

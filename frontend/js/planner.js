@@ -21,10 +21,8 @@ import {
 } from "./common.js";
 
 /**
- * Everything Leaflet-related for the route planner. Styling of markers and
- * route lines is done with CSS classes (see css/style.css), not here.
- *
- * Leaflet is loaded as a global `L` from index.html.
+ * Everything Leaflet related for the route planner. Styling of markers and
+ * route lines is done with CSS classes in css/style.css.
  */
 
 const MARKER_SIZE = 28;
@@ -190,7 +188,7 @@ class StopList {
 
 /**
  * Fills the "Ours vs OSRM" table. The table itself is written in index.html;
- * this module only puts text into cells marked with data-system/data-field.
+ * this module only puts text into cells marked with data system/data field.
  */
 
 class ResultsPanel {
@@ -240,11 +238,9 @@ class ResultsPanel {
 
     this.showBreakdown(ours.runtime_breakdown_ms);
 
-    // e.g. "OSRM minimizes travel time, so it is only a fair reference for the duration metric."
     this.note.textContent = response.comparison_status ?? "";
     this.note.hidden = !response.comparison_status;
 
-    // A fresh result means both routes are drawn, so reset the toggles.
     for (const toggle of this.root.querySelectorAll("[data-layer]")) {
       toggle.checked = true;
     }
@@ -285,7 +281,7 @@ class ResultsPanel {
 }
 
 /**
- * Route planner page controller: holds the list of stops and wires the
+ * Route planner page controller that holds the list of stops and wires the
  * map, stop list, form and results panel together.
  */
 
@@ -314,7 +310,7 @@ const resultsPanel = new ResultsPanel({
   onToggleLayer: (system, visible) => mapView.setRouteVisible(system, visible),
 });
 
-/* ---------- Status ---------- */
+/* Status */
 
 function setStatus(message, tone = "info") {
   statusLine.textContent = message;
@@ -326,7 +322,7 @@ function setStatus(message, tone = "info") {
 
 const OUTSIDE_AREA = `Pick stops inside the outlined ${CONFIG.studyArea.name} area. Our road graph only covers that box.`;
 
-/* ---------- Stops ---------- */
+/* Stops */
 
 function newStopId() {
   const id = `s${state.nextId}`;
@@ -334,7 +330,7 @@ function newStopId() {
   return id;
 }
 
-/** Called whenever the stops change: redraw and invalidate old results. */
+/** Called whenever the stops change to redraw and invalidate old results. */
 function stopsChanged() {
   stopList.render(state.stops);
   mapView.setStops(state.stops);
@@ -362,7 +358,7 @@ function moveStop(id, lat, lon) {
   const stop = state.stops.find((item) => item.id === id);
   if (!stop) return;
   if (!isInStudyArea(lat, lon)) {
-    mapView.setStops(state.stops); // put the marker back where it was
+    mapView.setStops(state.stops);
     setStatus(OUTSIDE_AREA, "error");
     return;
   }
@@ -401,7 +397,7 @@ async function loadSampleStops() {
   }
 }
 
-/* ---------- Optimize ---------- */
+/* Optimization */
 
 function updateButtons() {
   optimizeButton.disabled = !state.ready || state.busy || state.stops.length < 2;
@@ -436,7 +432,6 @@ async function handleOptimize(event) {
   try {
     const response = await optimizeRoute(buildRequest());
 
-    // The backend echoes the stops (possibly snapped to roads); use them.
     setStops(response.stops);
     stopList.render(state.stops);
     mapView.setStops(state.stops);
@@ -452,7 +447,7 @@ async function handleOptimize(event) {
   }
 }
 
-/* ---------- Start ---------- */
+/* Start */
 
 form.addEventListener("submit", handleOptimize);
 sampleButton.addEventListener("click", loadSampleStops);
